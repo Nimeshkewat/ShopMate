@@ -31,6 +31,9 @@ jobs:
       - name: Typecheck TypeScript (Server)
         run: npm run typecheck
 
+      - name: Run Server Tests
+        run: npm test
+
       - name: Run Server Linter
         run: npm run lint
 
