@@ -5,6 +5,10 @@ import { MongoMemoryServer } from "mongodb-memory-server";
 process.env.BREVO_API_KEY = "test-brevo-api-key";
 process.env.RAZORPAY_KEY_ID = "rzp_test_key";
 process.env.RAZORPAY_KEY_SECRET = "test-razorpay-secret";
+process.env.NODE_ENV = "test";
+process.env.ACCESS_SECRET ||= "test_access_secret_key_123";
+process.env.REFRESH_SECRET ||= "test_refresh_secret_key_456";
+process.env.GEMINI_API_KEY ||= "test_dummy_key";
 
 //* Mock email utilities so tests never trigger real SMTP requests
 vi.mock("../src/utils/sendMail.ts", () => ({
