@@ -1,6 +1,6 @@
 import { beforeAll, afterAll, beforeEach, vi } from "vitest";
 import mongoose from "mongoose";
-import { MongoMemoryServer } from "mongodb-memory-server";
+import { MongoMemoryReplSet } from "mongodb-memory-server";
 
 process.env.BREVO_API_KEY = "test-brevo-api-key";
 process.env.RAZORPAY_KEY_ID = "rzp_test_key";
@@ -16,10 +16,12 @@ vi.mock("../src/utils/sendMail.ts", () => ({
   sendResetPasswordSuccess: vi.fn(),
 }));
 
-let mongoServer: MongoMemoryServer | undefined;
+let mongoServer: MongoMemoryReplSet | undefined;
 
 beforeAll(async () => {
-  mongoServer = await MongoMemoryServer.create();
+  mongoServer = await MongoMemoryReplSet.create({
+    replSet: { count: 1, storageEngine: "wiredTiger" },
+  });
   const uri = mongoServer.getUri();
   await mongoose.connect(uri);
 });

@@ -92,13 +92,13 @@ export const refresh = async (req: Request, res: Response) => {
     throw new AppError("Invalid refresh token", 401);
   }
 
-  if (decoded.type !== "refresh" || typeof decoded.id !== "string") {
+  if (decoded.type !== "refresh" || typeof decoded.userId !== "string") {
     throw new AppError("Invalid refresh token", 401);
   }
 
   const refreshTokenHash = hashRefreshToken(refreshToken);
   const user = await User.findOne({
-    _id: decoded.id,
+    _id: decoded.userId,
     refreshTokenHash,
     refreshTokenExpiresAt: { $gt: new Date() },
   }).select("+refreshTokenHash +refreshTokenExpiresAt");

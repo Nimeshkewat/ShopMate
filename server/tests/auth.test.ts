@@ -84,3 +84,69 @@ describe("POST /api/v1/auth/login", () => {
     expect(res.body.message).toMatch(/incorrect username or password/i);
   });
 });
+
+//* Logout test
+describe("POST /api/v1/auth/logout", () => {
+  it("logs out users", async () => {
+    const res = await request(app).post("/api/v1/auth/logout");
+
+    expect(res.status).toBe(200);
+    expect(res.body).toEqual({
+      success: true,
+      message: "Logged Out Successfully",
+    });
+    const cookie = res.header["set-cookies"] as unknown as string[];
+    expect(cookie).toBeUndefined();
+  });
+});
+
+//* Refresh endpoint test
+describe("POST /api/v1/auth/refresh", () => {
+  it("refreshes access and refresh cookies and rotates the stored refresh hash", async () => {
+    const email = "refresh@example.com";
+    const password = "password@123";
+    await User.create({
+      username: "refresh_user",
+      email,
+      password: await bcrypt.hash(password, 10),
+      acceptedTerms: true,
+    });
+
+    const loginRes = await request(app)
+      .post("/api/v1/auth/login")
+      .send({ email, password })
+      .expect(201);
+
+    const cookies = loginRes.headers["set-cookie"] as unknown as string[];
+    const refreshCookie = cookies
+      .find((cookie) => cookie.startsWith("refreshToken="))
+      ?.split(";")[0];
+    expect(refreshCookie).toBeDefined();
+
+    const before = await User.findOne({ email }).select("+refreshTokenHash");
+    expect(before?.refreshTokenHash).toBeDefined();
+
+    const res = await request(app)
+      .post("/api/v1/auth/refresh")
+      .set("Cookie", refreshCookie!)
+      .send()
+      .expect(200);
+
+    expect(res.body).toEqual({
+      success: true,
+      message: "Token refreshed",
+    });
+    expect(res.headers["set-cookie"]).toBeDefined();
+
+    const after = await User.findOne({ email }).select("+refreshTokenHash");
+    expect(after?.refreshTokenHash).toBeDefined();
+    expect(after?.refreshTokenHash).not.toBe(before?.refreshTokenHash);
+  });
+
+  it("rejects refresh requests without a refresh cookie", async () => {
+    const res = await request(app).post("/api/v1/auth/refresh").send();
+
+    expect(res.status).toBe(401);
+    expect(res.body.message).toMatch(/refresh token is required/i);
+  });
+});
