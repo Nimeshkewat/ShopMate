@@ -50,6 +50,7 @@ ShopMate is a marketplace where sellers apply to operate shops and customers dis
 | ------------ | ------------------------------------------------------------------------------------------------------------------------ |
 | Client       | React 19, TypeScript, Vite, Tailwind CSS, shadcn/ui, React Router, TanStack Query, Axios, React Hook Form, Zod, Recharts |
 | Server       | Node.js, Express 5, TypeScript, MongoDB, Mongoose, Zod                                                                   |
+| Testing      | Vitest, Supertest, MongoDB Memory Server                                                                                 |
 | Integrations | Razorpay, Cloudinary, Brevo, Google Gemini                                                                               |
 | Security     | JWT access and refresh tokens, HTTP-only cookies, Helmet, CORS, rate limiting                                            |
 | Hosting      | Vercel (client), Render (server)                                                                                         |
@@ -71,6 +72,7 @@ ShopMate is a marketplace where sellers apply to operate shops and customers dis
 │       ├── pages/               # customer, seller, shop, and admin pages
 │       └── schema/              # client-side form schemas
 └── server/
+    ├── tests/                   # authentication and commerce integration tests
     └── src/
         ├── config/              # database and third-party integrations
         ├── middlewares/         # auth, validation, access control, errors, limits
@@ -188,14 +190,15 @@ Run each command from its package directory.
 
 ### Server
 
-| Command             | Description                     |
-| ------------------- | ------------------------------- |
-| `npm run dev`       | Run the server with `tsx watch` |
-| `npm run build`     | Compile TypeScript              |
-| `npm run start`     | Run the compiled server         |
-| `npm run typecheck` | Type-check without emitting     |
-| `npm run lint`      | Run Oxlint                      |
-| `npm run format`    | Check formatting with Prettier  |
+| Command             | Description                      |
+| ------------------- | -------------------------------- |
+| `npm run dev`       | Run the server with `tsx watch`  |
+| `npm run build`     | Compile TypeScript               |
+| `npm run start`     | Run the compiled server          |
+| `npm run typecheck` | Type-check without emitting      |
+| `npm run lint`      | Run Oxlint                       |
+| `npm run format`    | Check formatting with Prettier   |
+| `npm test`          | Run the Vitest integration tests |
 
 ### Client
 
@@ -206,7 +209,24 @@ Run each command from its package directory.
 | `npm run lint`    | Run Oxlint                                  |
 | `npm run preview` | Preview the production bundle               |
 
-The server's `npm test` script is currently a placeholder and exits with an error; no automated test suite is configured yet.
+## Automated tests
+
+Run the server integration tests from the repository root:
+
+```bash
+cd server
+npm test
+```
+
+The basic test suite uses Vitest, Supertest, and an isolated MongoDB Memory Server replica set. It covers the important authentication and commerce flows.
+
+- Registration, login, logout, and refresh-token rotation
+- Public product filtering and product detail retrieval
+- Protected cart access and stock-limit validation
+- Cash-on-delivery checkout, payment records, and cart cleanup
+- Order cancellation with stock restoration
+
+MongoDB transactions require a replica set, so the test setup starts an in-memory replica set automatically. No external database or third-party email/payment credentials are required for these tests.
 
 ## Test payments
 
@@ -229,5 +249,5 @@ On Render's free plan, a service that has been idle spins down, so the first req
 
 The workflow in `.github/workflows/ci.yml` runs for pushes to `main` and `develop`, and pull requests targeting `main`.
 
-- **Server job:** Node.js 22, `npm ci`, type checking, linting, formatting check, and build.
+- **Server job:** Node.js 22, `npm ci`, type checking, Vitest integration tests, linting, formatting check, and build.
 - **Client job:** Node.js 22, `npm ci`, linting, and production build.
